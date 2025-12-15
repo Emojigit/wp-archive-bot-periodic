@@ -1,0 +1,13 @@
+services:
+  wp-archive-bot-periodic:
+    container_name: wp-archive-bot-periodic
+    build: ./wp-archive-bot-periodic
+    restart: unless-stopped
+    volumes:
+      - ./user-config.py:/user-config.py:ro
+      - ./user-password.py:/user-password.py:ro
+      - ./throttle.ctrl:/app/throttle.ctrl
+      - ./apicache:/app/apicache
+      - ./logs:/app/logs
+    environment:
+      - ARCHIVEBOT_CONFIG_URL=https://zh.wikipedia.org/w/index.php?title=User:1F616EMO-bot/tasks/3/config.json&action=raw
