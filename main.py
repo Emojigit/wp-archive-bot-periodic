@@ -37,7 +37,7 @@ def run_archivebot() -> None:
     json_fetch_response.raise_for_status()
     config = json_fetch_response.json()
 
-    if config["enabled"] is not True:
+    if config["enable"] is not True:
         print("WARNING: Disabled from configuration.")
         return
 
