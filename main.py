@@ -34,7 +34,11 @@ def call_archivebot(pages: list[str], templates: list[str]) -> None:
 
     args.extend(templates)
 
-    return archivebot.main(*args)
+    try:
+        archivebot.main(*args)
+    finally:
+        if temp_file is not None:
+            temp_file.close()
 
 
 def run_archivebot() -> None:
