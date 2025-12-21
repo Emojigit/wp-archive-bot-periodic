@@ -10,4 +10,5 @@ RUN apk add --no-cache --virtual .build-deps gcc libffi-dev musl-dev git && \
 RUN mkdir /app/
 COPY main.py /app/main.py
 COPY entrypoint.sh /entrypoint.sh
+COPY LICENSE /app/LICENSE
 ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]

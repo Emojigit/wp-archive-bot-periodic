@@ -2,12 +2,22 @@ from schedule import every, repeat, run_pending
 from time import sleep
 from os import getenv
 import tempfile
+from contextlib import contextmanager
 
 import requests
+import pywikibot
 from scripts import archivebot
 
 CONFIG_URL = getenv('ARCHIVEBOT_CONFIG_URL', None)
 assert CONFIG_URL is not None, "ARCHIVEBOT_CONFIG_URL environment variable must be set!"
+
+
+@contextmanager
+def empty_sites():
+    """Empty pywikibot._sites and pywikibot._url_cache cache on entry point. From pywikibot/tests/utils.py"""
+    pywikibot._sites = {}
+    pywikibot._url_cache = {}
+    yield
 
 
 def call_archivebot(pages: list[str], templates: list[str]) -> None:
@@ -38,28 +48,35 @@ def run_archivebot() -> None:
     config = json_fetch_response.json()
 
     if config["enable"] is not True:
-        print("WARNING: Disabled from configuration.")
+        pywikibot.warning("Disabled from configuration.")
         return
 
     pages = config.get("pages", [])
     templates = config.get("templates", [])
 
-    print("INFO: Got pages: ", pages)
-    print("INFO: Got templates: ", templates)
-    return call_archivebot(pages, templates)
+    pywikibot.info("Got pages: " + str(pages))
+    pywikibot.info("Got templates: " + str(templates))
+    with empty_sites():
+        return call_archivebot(pages, templates)
 
 
 @repeat(every(20).minutes)
 def repeat_archivebot() -> None:
-    print("INFO: Running scheduled archivebot...")
+    pywikibot.info("Running scheduled archivebot...")
     try:
         run_archivebot()
-    except Exception as e:
-        print(f"ERROR: Runtime error: {e}")
+    except Exception:
+        pywikibot.exception()
+    pywikibot.info("Scheduled run END")
 
 
 # Run it immediately on startup
-run_archivebot()
+pywikibot.info("Running archivebot for the first time...")
+try:
+    run_archivebot()
+except Exception:
+    pywikibot.exception()
+pywikibot.info("First run END")
 
 while True:
     run_pending()
