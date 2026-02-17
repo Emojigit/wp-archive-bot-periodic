@@ -1,7 +1,7 @@
-from schedule import every, repeat, run_pending
-from time import sleep
+from time import time, sleep
 from os import getenv
 import tempfile
+import signal
 from contextlib import contextmanager
 
 import requests
@@ -18,6 +18,18 @@ def empty_sites():
     pywikibot._sites = {}
     pywikibot._url_cache = {}
     yield
+
+
+# https://stackoverflow.com/a/31464349
+class GracefulKiller:
+    kill_now = False
+
+    def __init__(self):
+        signal.signal(signal.SIGINT, self.exit_gracefully)
+        signal.signal(signal.SIGTERM, self.exit_gracefully)
+
+    def exit_gracefully(self, signum, frame):
+        self.kill_now = True
 
 
 def call_archivebot(pages: list[str], templates: list[str]) -> None:
@@ -41,7 +53,7 @@ def call_archivebot(pages: list[str], templates: list[str]) -> None:
             temp_file.close()
 
 
-def run_archivebot() -> None:
+def main_loop(killer):
     json_fetch_response = requests.get(
         CONFIG_URL,
         timeout=10,
@@ -61,27 +73,21 @@ def run_archivebot() -> None:
     pywikibot.info("Got pages: " + str(pages))
     pywikibot.info("Got templates: " + str(templates))
     with empty_sites():
-        return call_archivebot(pages, templates)
+        call_archivebot(pages, templates)
+
+    now = int(time())
+    repeat_interval = config["repeat_interval"]
+    repeat_offset = config["repeat_offset"]
+    next_time = now + repeat_interval - \
+        ((now - repeat_offset) % repeat_interval)
+    pywikibot.info(f"Waiting for {next_time - now} seconds before next run...")
+
+    while not killer.kill_now and time() < next_time:
+        sleep(1)
 
 
-@repeat(every(20).minutes)
-def repeat_archivebot() -> None:
-    pywikibot.info("Running scheduled archivebot...")
-    try:
-        run_archivebot()
-    except Exception:
-        pywikibot.exception()
-    pywikibot.info("Scheduled run END")
-
-
-# Run it immediately on startup
-pywikibot.info("Running archivebot for the first time...")
-try:
-    run_archivebot()
-except Exception:
-    pywikibot.exception()
-pywikibot.info("First run END")
-
-while True:
-    run_pending()
-    sleep(1)
+if __name__ == "__main__":
+    killer = GracefulKiller()
+    while not killer.kill_now:
+        pywikibot.info("Entering loop...")
+        main_loop(killer)

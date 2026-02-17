@@ -7,3 +7,5 @@ throttle.ctrl
 apicache/
 logs/
 .venv/
+
+~*

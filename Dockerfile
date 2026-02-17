@@ -5,6 +5,7 @@ RUN apk add --no-cache --virtual .build-deps gcc libffi-dev musl-dev git && \
     pip install --no-cache-dir -r /tmp/requirements.txt && \
     rm /tmp/requirements.txt && \
     git clone --recurse-submodules --branch stable https://gerrit.wikimedia.org/r/pywikibot/core.git /pywikibot && \
+    pip install --no-cache-dir -r /pywikibot/requirements.txt && \
     apk del .build-deps gcc libffi-dev musl-dev git
 
 RUN mkdir /app/
